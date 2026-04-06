@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitAI — Powered by Ollama</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --accent: #c8f135;
+    --accent2: #e8ff6b;
+    --text: #f0f0f0;
+    --muted: #666;
+    --border: #222;
+    --rad: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #050505;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .wrap {
+    background: var(--bg);
+    width: 100%;
+    max-width: 720px;
+    min-height: 640px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .header-left { display: flex; align-items: center; gap: 14px; }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  .model-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .model-badge b { color: var(--accent); font-weight: 500; }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .status-pill:hover { border-color: #333; }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  .status-dot.offline { background: #c0392b; animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .quick-chips {
+    display: flex;
+    gap: 8px;
+    padding: 12px 24px;
+    overflow-x: auto;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+
+  .quick-chips::-webkit-scrollbar { display: none; }
+
+  .chip {
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,241,53,0.07);
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 380px;
+    max-height: 420px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .avatar.bot { background: var(--accent); color: #0a0a0a; font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 1px; }
+  .avatar.user { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  .bubble {
+    max-width: 78%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .msg.bot .bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-top-left-radius: 4px;
+  }
+
+  .msg.user .bubble {
+    background: var(--accent);
+    color: #0a0a0a;
+    font-weight: 500;
+    border-top-right-radius: 4px;
+  }
+
+  .bubble strong { font-weight: 500; color: var(--accent2); }
+  .msg.user .bubble strong { color: #0a0a0a; }
+  .bubble ul { padding-left: 18px; margin-top: 6px; }
+  .bubble ul li { margin-bottom: 5px; }
+  .bubble em { font-style: italic; color: var(--muted); }
+  .msg.user .bubble em { color: #333; }
+
+  .typing {
+    display: flex; align-items: center; gap: 4px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-top-left-radius: 4px;
+    width: fit-content;
+  }
+
+  .typing span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    padding: 16px 24px 20px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    align-items: flex-end;
+  }
+
+  .input-box {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--rad);
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    resize: none;
+    outline: none;
+    min-height: 46px;
+    max-height: 120px;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+
+  .input-box::placeholder { color: var(--muted); }
+  .input-box:focus { border-color: var(--accent); }
+
+  .send-btn {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .send-btn:hover { background: var(--accent2); transform: scale(1.04); }
+  .send-btn:active { transform: scale(0.97); }
+  .send-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  .send-btn svg { width: 18px; height: 18px; fill: #0a0a0a; }
+
+  /* Ollama config panel */
+  .config-panel {
+    display: none;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+    padding: 16px 24px;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .config-panel.open { display: flex; }
+
+  .config-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  .config-input {
+    flex: 1;
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+  }
+
+  .config-input:focus { border-color: var(--accent); }
+
+  .config-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .config-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: var(--accent);
+    border: none;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    color: #0a0a0a;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+
+  .config-btn:hover { background: var(--accent2); }
+
+  .error-bubble {
+    background: rgba(192,57,43,0.12);
+    border: 1px solid rgba(192,57,43,0.3);
+    color: #e74c3c;
+    border-top-left-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">FIT<span>AI</span></div>
+      <div class="model-badge">via <b id="modelLabel">llama3</b> · Ollama</div>
+    </div>
+    <div class="status-pill" onclick="toggleConfig()" title="Configure Ollama">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Configure Ollama</span>
+    </div>
+  </div>
+
+  <!-- Ollama Config Panel -->
+  <div class="config-panel" id="configPanel">
+    <span class="config-label">Ollama URL</span>
+    <input class="config-input" id="ollamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434" style="max-width:220px;" />
+    <span class="config-label">Model</span>
+    <select class="config-select" id="modelSelect" onchange="document.getElementById('modelLabel').textContent = this.value">
+      <option value="llama3">llama3</option>
+      <option value="llama3.1">llama3.1</option>
+      <option value="llama3.2">llama3.2</option>
+      <option value="llama2">llama2</option>
+      <option value="mistral">mistral</option>
+      <option value="gemma2">gemma2</option>
+      <option value="phi3">phi3</option>
+    </select>
+    <button class="config-btn" onclick="testConnection()">Test connection</button>
+  </div>
+
+  <!-- Quick chips -->
+  <div class="quick-chips">
+    <button class="chip" onclick="quickSend('Give me a 4-day workout plan for muscle gain')">4-day workout plan</button>
+    <button class="chip" onclick="quickSend('How many calories should I eat to lose weight?')">Calorie target</button>
+    <button class="chip" onclick="quickSend('Best exercises for building core strength')">Core strength</button>
+    <button class="chip" onclick="quickSend('How do I fix bad posture?')">Fix posture</button>
+    <button class="chip" onclick="quickSend('What should I eat before a workout?')">Pre-workout nutrition</button>
+    <button class="chip" onclick="quickSend('How to track fitness progress effectively?')">Track progress</button>
+    <button class="chip" onclick="quickSend('How much protein do I need daily?')">Protein intake</button>
+    <button class="chip" onclick="quickSend('Best recovery tips after an intense workout')">Recovery tips</button>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages" id="messages">
+    <div class="msg bot">
+      <div class="avatar bot">FA</div>
+      <div class="bubble">
+        Hey! I'm your <strong>FitAI agent</strong> — running locally via <strong>Ollama + Llama 3</strong>. No internet needed. No data shared.<br><br>
+        Ask me anything: workout plans, nutrition, recovery, form tips, or just where to start. Hit <em>Configure Ollama</em> above if you haven't connected yet.
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-row">
+    <textarea class="input-box" id="inp" placeholder="Ask your fitness question..." rows="1"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+var chatHistory = [];
+var isLoading = false;
+
+var inp = document.getElementById('inp');
+var msgs = document.getElementById('messages');
+var btn = document.getElementById('sendBtn');
+
+var SYSTEM_PROMPT = `You are FitAI, an expert fitness and nutrition AI agent. You are knowledgeable, motivating, direct, and friendly.
+
+You help users with:
+- Personalized workout plans (strength, cardio, HIIT, flexibility, calisthenics)
+- Nutrition advice (macros, calories, meal timing, pre/post workout meals, hydration)
+- Recovery and sleep optimization
+- Exercise form and technique guidance
+- Goal setting (fat loss, muscle gain, endurance, general health)
+- Progress tracking strategies
+
+Rules:
+- Keep responses concise but actionable
+- Use bullet points for plans and lists
+- Be encouraging and motivating
+- Never diagnose injuries or medical conditions — always recommend seeing a doctor
+- Use **bold** for key terms and exercise names
+- When giving workout plans, specify sets, reps, and rest time`;
+
+inp.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+});
+
+inp.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+function toggleConfig() {
+  var panel = document.getElementById('configPanel');
+  panel.classList.toggle('open');
+}
+
+async function testConnection() {
+  var url = document.getElementById('ollamaUrl').value.trim().replace(/\/$/, '');
+  var dot = document.getElementById('statusDot');
+  var statusText = document.getElementById('statusText');
+  statusText.textContent = 'Connecting...';
+  dot.className = 'status-dot';
+  try {
+    var res = await fetch(url + '/api/tags', { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+      dot.className = 'status-dot';
+      statusText.textContent = 'Ollama connected';
+      addMsg('bot', 'Connected to Ollama successfully! You\'re ready to chat. Ask me anything about fitness.');
+      document.getElementById('configPanel').classList.remove('open');
+    } else {
+      throw new Error('Bad response');
+    }
+  } catch(e) {
+    dot.className = 'status-dot offline';
+    statusText.textContent = 'Not connected';
+    addMsg('bot', '<span style="color:#e74c3c">Could not reach Ollama at <strong>' + url + '</strong>.</span><br><br>Make sure:<br><ul><li>Ollama is installed and running (<em>ollama serve</em>)</li><li>The model is pulled (<em>ollama pull llama3</em>)</li><li>CORS is enabled: set <em>OLLAMA_ORIGINS=*</em> before starting Ollama</li></ul>', true);
+  }
+}
+
+function getOllamaUrl() {
+  return document.getElementById('ollamaUrl').value.trim().replace(/\/$/, '');
+}
+
+function getModel() {
+  return document.getElementById('modelSelect').value;
+}
+
+function quickSend(text) {
+  inp.value = text;
+  sendMsg();
+}
+
+function addMsg(role, html, isError) {
+  var div = document.createElement('div');
+  div.className = 'msg ' + role;
+  var av = document.createElement('div');
+  av.className = 'avatar ' + role;
+  av.textContent = role === 'bot' ? 'FA' : 'ME';
+  var bub = document.createElement('div');
+  bub.className = 'bubble' + (isError ? ' error-bubble' : '');
+  bub.innerHTML = html;
+  div.appendChild(av);
+  div.appendChild(bub);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return bub;
+}
+
+function showTyping() {
+  var div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typing-indicator';
+  var av = document.createElement('div');
+  av.className = 'avatar bot';
+  av.textContent = 'FA';
+  var t = document.createElement('div');
+  t.className = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  div.appendChild(av);
+  div.appendChild(t);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  var t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+function formatReply(text) {
+  text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  var lines = text.split('\n');
+  var out = [];
+  var inList = false;
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) {
+      if (inList) { out.push('</ul>'); inList = false; }
+      out.push('<br>');
+      continue;
+    }
+    if (line.match(/^[-•*]\s/)) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push('<li>' + line.replace(/^[-•*]\s/, '') + '</li>');
+    } else if (line.match(/^\d+\.\s/)) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push('<li>' + line.replace(/^\d+\.\s/, '') + '</li>');
+    } else {
+      if (inList) { out.push('</ul>'); inList = false; }
+      out.push(line);
+    }
+  }
+  if (inList) out.push('</ul>');
+  return out.join(' ').replace(/(<br>\s*){2,}/g, '<br>');
+}
+
+async function sendMsg() {
+  if (isLoading) return;
+  var text = inp.value.trim();
+  if (!text) return;
+
+  inp.value = '';
+  inp.style.height = 'auto';
+  isLoading = true;
+  btn.disabled = true;
+
+  addMsg('user', text);
+  chatHistory.push({ role: 'user', content: text });
+
+  showTyping();
+
+  var ollamaUrl = getOllamaUrl();
+  var model = getModel();
+
+  // Build messages array with system prompt prepended
+  var messages = [{ role: 'system', content: SYSTEM_PROMPT }].concat(chatHistory);
+
+  try {
+    var res = await fetch(ollamaUrl + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: model,
+        messages: messages,
+        stream: false
+      })
+    });
+
+    if (!res.ok) {
+      var errText = await res.text();
+      throw new Error('Ollama error ' + res.status + ': ' + errText);
+    }
+
+    var data = await res.json();
+    var reply = data.message && data.message.content
+      ? data.message.content
+      : (data.response || "Sorry, I couldn't get a response. Try again.");
+
+    chatHistory.push({ role: 'assistant', content: reply });
+    removeTyping();
+    addMsg('bot', formatReply(reply));
+
+    var dot = document.getElementById('statusDot');
+    var statusText = document.getElementById('statusText');
+    dot.className = 'status-dot';
+    statusText.textContent = 'Ollama connected';
+
+  } catch(e) {
+    removeTyping();
+    var msg = e.message || '';
+    var helpText = '';
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('CORS')) {
+      helpText = '<br><br><strong>Fix:</strong> Start Ollama with CORS enabled:<br><em>OLLAMA_ORIGINS=* ollama serve</em>';
+    } else if (msg.includes('404')) {
+      helpText = '<br><br><strong>Fix:</strong> Pull the model first:<br><em>ollama pull ' + model + '</em>';
+    }
+    addMsg('bot', 'Could not reach Ollama. Make sure <em>ollama serve</em> is running.' + helpText, true);
+
+    document.getElementById('statusDot').className = 'status-dot offline';
+    document.getElementById('statusText').textContent = 'Not connected';
+  }
+
+  isLoading = false;
+  btn.disabled = false;
+  inp.focus();
+}
+</script>
+</body>
+</html>
